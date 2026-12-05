@@ -24,7 +24,11 @@
     .folio { display: flex; align-items: center; justify-content: space-between; color: #686868; font-size: 12px; letter-spacing: .18em; text-transform: uppercase; }
     .folio .section { color: var(--gold); }
     .book-wrap { position: relative; width: min(100%, 1160px); margin: 0 auto; perspective: 2200px; }
-    .book { position: relative; overflow: hidden; width: 100%; aspect-ratio: 1684.5 / 595.5; max-height: min(69vh, 710px); background: #f2f2f2; box-shadow: 0 20px 54px #0002, 0 3px 8px #0001; }
+    .book-wrap:fullscreen, .book-wrap.is-fullscreen-fallback { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; width: 100vw; height: 100dvh; max-width: none; margin: 0; padding: 0; background: #fff; }
+    .book-wrap:fullscreen .book, .book-wrap.is-fullscreen-fallback .book { width: 100vw; height: 100dvh; max-height: none; aspect-ratio: auto; box-shadow: none; }
+    .fullscreen-exit { display: none; position: absolute; top: 16px; right: 16px; z-index: 5; }
+    .book-wrap:fullscreen .fullscreen-exit, .book-wrap.is-fullscreen-fallback .fullscreen-exit { display: block; }
+    .book { position: relative; overflow: hidden; width: 100%; aspect-ratio: 1684.5 / 595.5; max-height: min(69vh, 710px); background: #f2f2f2; box-shadow: 0 20px 54px #0002, 0 3px 8px #0001; touch-action: pan-y pinch-zoom; }
     .book::after { content: ""; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 0 1px #00000010, inset 0 0 48px #00000004; }
     .page-spread { position: absolute; inset: 0; display: flex; align-items: stretch; justify-content: center; width: 100%; height: 100%; background: #fff; }
     .page-spread img { display: block; width: 50%; height: 100%; object-fit: contain; background: #fff; }
@@ -87,7 +91,8 @@
     </header>
     <main>
       <div class="folio"><span>Selected works</span><span class="section">Portfolio · <span id="folioPage">01</span></span></div>
-      <div class="book-wrap">
+      <div class="book-wrap" id="bookWrap">
+        <button class="header-action fullscreen-exit" id="fullscreenExit" type="button" aria-label="Exit full screen">Exit full screen</button>
         <div class="book" id="book" aria-label="Architecture portfolio pages">
           <div class="page-spread spread" id="underSpread"><img class="page-left" alt=""><img class="page-right" alt=""></div>
           <div class="page-shadow"></div>
@@ -305,15 +310,24 @@
       slider.value = 0;
       slider.setAttribute('aria-label', 'Jump to a page or spread');
       slider.addEventListener('change', () => goTo(slider.value, false));
-      document.getElementById('fullscreen').addEventListener('click', async () => {
-        const root = document.documentElement;
-        try {
-          if (!document.fullscreenElement) await root.requestFullscreen();
-          else await document.exitFullscreen();
-        } catch { /* Full screen may be unavailable in an embedded browser. */ }
+      const bookWrap = document.getElementById('bookWrap');
+      const fullscreenButton = document.getElementById('fullscreen');
+      const exitFullscreenButton = document.getElementById('fullscreenExit');
+      async function toggleFullscreen() {
+        if (document.fullscreenElement) { await document.exitFullscreen(); return; }
+        if (bookWrap.classList.contains('is-fullscreen-fallback')) { bookWrap.classList.remove('is-fullscreen-fallback'); return; }
+        try { await bookWrap.requestFullscreen(); }
+        catch { bookWrap.classList.add('is-fullscreen-fallback'); }
+      }
+      fullscreenButton.addEventListener('click', toggleFullscreen);
+      exitFullscreenButton.addEventListener('click', async () => {
+        if (document.fullscreenElement) await document.exitFullscreen();
+        else bookWrap.classList.remove('is-fullscreen-fallback');
       });
       document.addEventListener('fullscreenchange', () => {
-        document.getElementById('fullscreen').textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen';
+        const active = document.fullscreenElement === bookWrap || bookWrap.classList.contains('is-fullscreen-fallback');
+        fullscreenButton.textContent = active ? 'Exit full screen' : 'Full screen';
+        fullscreenButton.setAttribute('aria-label', active ? 'Exit full screen' : 'Open full screen');
       });
       document.addEventListener('keydown', event => {
         if (event.altKey || event.ctrlKey || event.metaKey || (event.target instanceof Element && event.target.matches('input,button'))) return;
@@ -322,21 +336,24 @@
         if (event.key === 'Home') goTo(0, false);
         if (event.key === 'End') goTo(spreads.length - 1, false);
       });
-      let touchStartX = null;
+      let touchStart = null;
       let ignoreClickUntil = 0;
-      document.getElementById('book').addEventListener('touchstart', event => {
-        touchStartX = event.changedTouches[0].clientX;
+      const book = document.getElementById('book');
+      book.addEventListener('pointerdown', event => {
+        if (event.pointerType === 'touch') touchStart = { x: event.clientX, y: event.clientY };
       }, { passive: true });
-      document.getElementById('book').addEventListener('touchend', event => {
-        if (touchStartX === null) return;
-        const delta = event.changedTouches[0].clientX - touchStartX;
-        touchStartX = null;
-        if (Math.abs(delta) > 48) {
+      book.addEventListener('pointerup', event => {
+        if (!touchStart) return;
+        const deltaX = event.clientX - touchStart.x;
+        const deltaY = event.clientY - touchStart.y;
+        touchStart = null;
+        if (Math.abs(deltaX) > 48 && Math.abs(deltaX) > Math.abs(deltaY)) {
           ignoreClickUntil = Date.now() + 700;
-          goTo(spreadIndex + (delta < 0 ? 1 : -1));
+          goTo(spreadIndex + (deltaX < 0 ? 1 : -1));
         }
       }, { passive: true });
-      document.getElementById('book').addEventListener('click', event => {
+      book.addEventListener('pointercancel', () => { touchStart = null; }, { passive: true });
+      book.addEventListener('click', event => {
         if (event.target.closest('button') || Date.now() < ignoreClickUntil) return;
         const rect = event.currentTarget.getBoundingClientRect();
         goTo(spreadIndex + (event.clientX > rect.left + rect.width / 2 ? 1 : -1));
