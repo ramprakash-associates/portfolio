@@ -23,24 +23,26 @@
     main { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 20px; padding: 18px 0 8px; min-height: 0; }
     .folio { display: flex; align-items: center; justify-content: space-between; color: #686868; font-size: 12px; letter-spacing: .18em; text-transform: uppercase; }
     .folio .section { color: var(--gold); }
-    .book-wrap { position: relative; width: min(100%, 1160px); margin: 0 auto; perspective: 2200px; }
+    .book-wrap { position: relative; width: min(100%, 842px); margin: 0 auto; perspective: 2200px; }
     .book-wrap:fullscreen, .book-wrap.is-fullscreen-fallback { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; width: 100vw; height: 100dvh; max-width: none; margin: 0; padding: 0; background: #fff; }
-    .book-wrap:fullscreen .book, .book-wrap.is-fullscreen-fallback .book { width: 100vw; height: 100dvh; max-height: none; aspect-ratio: auto; box-shadow: none; }
+    .book-wrap:fullscreen .book, .book-wrap.is-fullscreen-fallback .book { width: min(100vw, 141.5dvh); height: min(100dvh, 70.67vw); max-height: 100dvh; aspect-ratio: 842 / 595; box-shadow: none; touch-action: none; }
     .fullscreen-exit { display: none; position: absolute; top: 16px; right: 16px; z-index: 5; }
     .book-wrap:fullscreen .fullscreen-exit, .book-wrap.is-fullscreen-fallback .fullscreen-exit { display: block; }
-    .book { position: relative; overflow: hidden; width: 100%; aspect-ratio: 1684.5 / 595.5; max-height: min(69vh, 710px); background: #f2f2f2; box-shadow: 0 20px 54px #0002, 0 3px 8px #0001; touch-action: pan-y pinch-zoom; }
+    .book { position: relative; overflow: hidden; width: 100%; aspect-ratio: 842 / 595; max-height: min(69vh, 710px); background: #fff; box-shadow: 0 20px 54px #0002, 0 3px 8px #0001; touch-action: pan-y pinch-zoom; }
     .book::after { content: ""; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 0 1px #00000010, inset 0 0 48px #00000004; }
     .page-spread { position: absolute; inset: 0; display: flex; align-items: stretch; justify-content: center; width: 100%; height: 100%; background: #fff; }
-    .page-spread img { display: block; width: 50%; height: 100%; object-fit: contain; background: #fff; }
+    .page-spread img { display: block; width: 100%; height: 100%; object-fit: contain; background: #fff; transform-origin: center center; }
     .page-spread.single.cover, .page-spread.single.end { justify-content: center; }
     .page-spread img[hidden] { display: none; }
     .turn-sheet { z-index: 2; transform: translateZ(0); transform-style: preserve-3d; backface-visibility: hidden; -webkit-backface-visibility: hidden; will-change: transform; box-shadow: 0 2px 14px #0002; }
-    .turn-sheet.turn-next { transform-origin: left center; }
-    .turn-sheet.turn-prev { transform-origin: right center; }
+    .turn-sheet.turn-next { transform-origin: right center; }
+    .turn-sheet.turn-prev { transform-origin: left center; }
     .turn-sheet.turn-next.turning { transform: rotateY(-180deg); transition: transform .806s cubic-bezier(.22,.72,.25,1); }
     .turn-sheet.turn-prev.turning { transform: rotateY(180deg); transition: transform .806s cubic-bezier(.22,.72,.25,1); }
     .book.single-view .page-shadow { opacity: 0; }
     .page-shadow { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(90deg, #0000 49.8%, #00000018 50%, #00000006 50.3%, #0000 51%); opacity: .55; }
+    .zoom-indicator { display: none; position: absolute; left: 16px; bottom: 16px; z-index: 5; padding: 7px 10px; border-radius: 3px; background: #fffE; color: #292929; font-size: 12px; font-variant-numeric: tabular-nums; box-shadow: 0 1px 5px #0002; pointer-events: none; }
+    .book-wrap:fullscreen .zoom-indicator, .book-wrap.is-fullscreen-fallback .zoom-indicator { display: block; }
     .loading { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; background: #fff; color: #292929; text-align: center; }
     .loading-inner { display: grid; gap: 14px; justify-items: center; font-size: 14px; color: #4d4d4d; }
     .spinner { width: 28px; height: 28px; border: 2px solid #00000020; border-top-color: var(--gold); border-radius: 50%; animation: spin .8s linear infinite; }
@@ -96,6 +98,7 @@
         <div class="book" id="book" aria-label="Architecture portfolio pages">
           <div class="page-spread spread" id="underSpread"><img class="page-left" alt=""><img class="page-right" alt=""></div>
           <div class="page-shadow"></div>
+          <div class="zoom-indicator" id="zoomIndicator" aria-live="polite">100%</div>
           <div class="page-spread spread turn-sheet" id="turnSheet" aria-hidden="true"><img class="page-left" alt=""><img class="page-right" alt=""></div>
           <div class="loading" id="loading"><div class="loading-inner"><span class="spinner"></span><span id="loadingText">Opening the portfolio…</span></div><div class="error" id="errorText"></div><button class="header-action" id="retryButton" type="button" style="display:none">Retry</button></div>
         </div>
@@ -114,18 +117,21 @@
         <div class="control-group end"><button class="header-action" id="firstPage" type="button">Cover</button><button class="header-action" id="lastPage" type="button">End</button></div>
       </div>
     </main>
-    <footer>Use the arrow keys or the page controls to turn the pages</footer>
+    <footer>Swipe or use the controls to turn pages · In full screen, scroll or pinch to zoom</footer>
   </div>
   <script>
     (() => {
       const total = 219;
       const blankPage = 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 842 595%22%3E%3Crect width=%22842%22 height=%22595%22 fill=%22white%22/%3E%3C/svg%3E';
       const pagePath = n => n === 2 ? blankPage : `pages/${String(n > 2 ? n - 1 : n).padStart(3, '0')}.webp`;
-      const spreads = [{ pages: [1], kind: 'cover' }];
-      for (let n = 2; n < total - 1; n += 2) spreads.push({ pages: [n, n + 1], kind: 'spread' });
-      spreads.push({ pages: [total], kind: 'end' });
+      const spreads = Array.from({ length: total }, (_, i) => ({
+        pages: [i + 1],
+        kind: i === 0 ? 'cover' : i === total - 1 ? 'end' : 'page'
+      }));
       const under = document.getElementById('underSpread');
       const sheet = document.getElementById('turnSheet');
+      const bookWrap = document.getElementById('bookWrap');
+      const zoomIndicator = document.getElementById('zoomIndicator');
       const loading = document.getElementById('loading');
       const loadingText = document.getElementById('loadingText');
       const retryButton = document.getElementById('retryButton');
@@ -139,8 +145,27 @@
       let busy = false;
       let initialized = false;
       let retryTarget = 0;
+      let zoom = 1;
+      let panX = 0;
+      let panY = 0;
       const imageCache = new Map();
       const maxCachedPages = 12;
+
+      function isFullscreen() {
+        return document.fullscreenElement === bookWrap || bookWrap.classList.contains('is-fullscreen-fallback');
+      }
+
+      function applyZoom() {
+        const transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+        [under, sheet].forEach(layer => layer.querySelectorAll('img:not([hidden])').forEach(image => { image.style.transform = transform; }));
+        zoomIndicator.textContent = `${Math.round(zoom * 100)}%`;
+      }
+
+      function setZoom(value) {
+        zoom = Math.max(1, Math.min(4, value));
+        if (zoom === 1) { panX = 0; panY = 0; }
+        applyZoom();
+      }
 
       function loadImage(n) {
         if (imageCache.has(n)) {
@@ -200,6 +225,7 @@
           right.hidden = false;
           element.className = `page-spread spread${element === sheet ? ' turn-sheet' : ''}`;
         }
+        applyZoom();
       }
 
       function spreadLabel(index) {
@@ -310,25 +336,26 @@
       slider.value = 0;
       slider.setAttribute('aria-label', 'Jump to a page or spread');
       slider.addEventListener('change', () => goTo(slider.value, false));
-      const bookWrap = document.getElementById('bookWrap');
       const fullscreenButton = document.getElementById('fullscreen');
       const exitFullscreenButton = document.getElementById('fullscreenExit');
+      function updateFullscreenControls() {
+        const active = isFullscreen();
+        fullscreenButton.textContent = active ? 'Exit full screen' : 'Full screen';
+        fullscreenButton.setAttribute('aria-label', active ? 'Exit full screen' : 'Open full screen');
+        setZoom(1);
+      }
       async function toggleFullscreen() {
         if (document.fullscreenElement) { await document.exitFullscreen(); return; }
-        if (bookWrap.classList.contains('is-fullscreen-fallback')) { bookWrap.classList.remove('is-fullscreen-fallback'); return; }
+        if (bookWrap.classList.contains('is-fullscreen-fallback')) { bookWrap.classList.remove('is-fullscreen-fallback'); updateFullscreenControls(); return; }
         try { await bookWrap.requestFullscreen(); }
-        catch { bookWrap.classList.add('is-fullscreen-fallback'); }
+        catch { bookWrap.classList.add('is-fullscreen-fallback'); updateFullscreenControls(); }
       }
       fullscreenButton.addEventListener('click', toggleFullscreen);
       exitFullscreenButton.addEventListener('click', async () => {
         if (document.fullscreenElement) await document.exitFullscreen();
-        else bookWrap.classList.remove('is-fullscreen-fallback');
+        else { bookWrap.classList.remove('is-fullscreen-fallback'); updateFullscreenControls(); }
       });
-      document.addEventListener('fullscreenchange', () => {
-        const active = document.fullscreenElement === bookWrap || bookWrap.classList.contains('is-fullscreen-fallback');
-        fullscreenButton.textContent = active ? 'Exit full screen' : 'Full screen';
-        fullscreenButton.setAttribute('aria-label', active ? 'Exit full screen' : 'Open full screen');
-      });
+      document.addEventListener('fullscreenchange', updateFullscreenControls);
       document.addEventListener('keydown', event => {
         if (event.altKey || event.ctrlKey || event.metaKey || (event.target instanceof Element && event.target.matches('input,button'))) return;
         if (event.key === 'ArrowRight' || event.key === 'PageDown') goTo(spreadIndex + 1);
@@ -336,23 +363,70 @@
         if (event.key === 'Home') goTo(0, false);
         if (event.key === 'End') goTo(spreads.length - 1, false);
       });
-      let touchStart = null;
+      const pointerPositions = new Map();
+      let swipeStart = null;
+      let panStart = null;
+      let pinchDistance = 0;
+      let pinchZoom = 1;
       let ignoreClickUntil = 0;
       const book = document.getElementById('book');
+      function pointDistance(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+      book.addEventListener('wheel', event => {
+        if (!isFullscreen()) return;
+        event.preventDefault();
+        setZoom(zoom * Math.exp(-event.deltaY * 0.001));
+      }, { passive: false });
       book.addEventListener('pointerdown', event => {
-        if (event.pointerType === 'touch') touchStart = { x: event.clientX, y: event.clientY };
-      }, { passive: true });
-      book.addEventListener('pointerup', event => {
-        if (!touchStart) return;
-        const deltaX = event.clientX - touchStart.x;
-        const deltaY = event.clientY - touchStart.y;
-        touchStart = null;
-        if (Math.abs(deltaX) > 48 && Math.abs(deltaX) > Math.abs(deltaY)) {
-          ignoreClickUntil = Date.now() + 700;
-          goTo(spreadIndex + (deltaX < 0 ? 1 : -1));
+        if (event.pointerType === 'touch') pointerPositions.set(event.pointerId, { x: event.clientX, y: event.clientY });
+        if (isFullscreen() && zoom > 1 && pointerPositions.size < 2) {
+          panStart = { id: event.pointerId, x: event.clientX, y: event.clientY, panX, panY };
+          swipeStart = null;
+          return;
+        }
+        if (event.pointerType === 'touch' && pointerPositions.size === 1) {
+          swipeStart = { id: event.pointerId, x: event.clientX, y: event.clientY };
+        }
+        if (isFullscreen() && pointerPositions.size === 2) {
+          ignoreClickUntil = Date.now() + 1000;
+          swipeStart = null;
+          panStart = null;
+          const [a, b] = pointerPositions.values();
+          pinchDistance = pointDistance(a, b);
+          pinchZoom = zoom;
         }
       }, { passive: true });
-      book.addEventListener('pointercancel', () => { touchStart = null; }, { passive: true });
+      book.addEventListener('pointermove', event => {
+        if (pointerPositions.has(event.pointerId)) pointerPositions.set(event.pointerId, { x: event.clientX, y: event.clientY });
+        if (isFullscreen() && pointerPositions.size === 2 && pinchDistance) {
+          const [a, b] = pointerPositions.values();
+          setZoom(pinchZoom * pointDistance(a, b) / pinchDistance);
+          return;
+        }
+        if (panStart?.id === event.pointerId) {
+          panX = panStart.panX + event.clientX - panStart.x;
+          panY = panStart.panY + event.clientY - panStart.y;
+          applyZoom();
+        }
+      }, { passive: true });
+      function finishPointer(event) {
+        const wasPinching = pointerPositions.size > 1;
+        if (panStart?.id === event.pointerId) {
+          if (Math.hypot(event.clientX - panStart.x, event.clientY - panStart.y) > 4) ignoreClickUntil = Date.now() + 700;
+          panStart = null;
+        } else if (!wasPinching && swipeStart?.id === event.pointerId) {
+          const deltaX = event.clientX - swipeStart.x;
+          const deltaY = event.clientY - swipeStart.y;
+          if (Math.abs(deltaX) > 48 && Math.abs(deltaX) > Math.abs(deltaY)) {
+            ignoreClickUntil = Date.now() + 700;
+            goTo(spreadIndex + (deltaX < 0 ? 1 : -1));
+          }
+        }
+        if (swipeStart?.id === event.pointerId) swipeStart = null;
+        pointerPositions.delete(event.pointerId);
+        if (pointerPositions.size < 2) pinchDistance = 0;
+      }
+      book.addEventListener('pointerup', finishPointer, { passive: true });
+      book.addEventListener('pointercancel', finishPointer, { passive: true });
       book.addEventListener('click', event => {
         if (event.target.closest('button') || Date.now() < ignoreClickUntil) return;
         const rect = event.currentTarget.getBoundingClientRect();
