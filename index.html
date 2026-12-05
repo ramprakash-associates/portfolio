@@ -37,8 +37,8 @@
     .turn-sheet { z-index: 2; transform: translateZ(0); transform-style: preserve-3d; backface-visibility: hidden; -webkit-backface-visibility: hidden; will-change: transform; box-shadow: 0 2px 14px #0002; }
     .turn-sheet.turn-next { transform-origin: right center; }
     .turn-sheet.turn-prev { transform-origin: left center; }
-    .turn-sheet.turn-next.turning { transform: rotateY(-180deg); transition: transform .806s cubic-bezier(.22,.72,.25,1); }
-    .turn-sheet.turn-prev.turning { transform: rotateY(180deg); transition: transform .806s cubic-bezier(.22,.72,.25,1); }
+    .turn-sheet.turn-next.turning { transform: rotateY(180deg); transition: transform .806s cubic-bezier(.22,.72,.25,1); }
+    .turn-sheet.turn-prev.turning { transform: rotateY(-180deg); transition: transform .806s cubic-bezier(.22,.72,.25,1); }
     .book.single-view .page-shadow { opacity: 0; }
     .page-shadow { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(90deg, #0000 49.8%, #00000018 50%, #00000006 50.3%, #0000 51%); opacity: .55; }
     .zoom-indicator { display: none; position: absolute; left: 16px; bottom: 16px; z-index: 5; padding: 7px 10px; border-radius: 3px; background: #fffE; color: #292929; font-size: 12px; font-variant-numeric: tabular-nums; box-shadow: 0 1px 5px #0002; pointer-events: none; }
